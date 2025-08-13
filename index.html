@@ -3,25 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Temporizador Fabricio 🍅</title>
+    <title>Temporizador Pomodoro Elegante</title>
+    <h5>Fabricio Matías Toso</h5>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for sound -->
+    <script src="https://unpkg.com/tone@14.7.58/build/Tone.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
         body {
             font-family: 'Inter', sans-serif;
-            background: #111827; /* Fondo oscuro base */
-            color: #d1d5db; /* Texto principal claro */
+            background: #111827;
+            color: #d1d5db;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 1.5rem;
             position: relative;
-            overflow: hidden;
+            flex-direction: column;
         }
 
-        /* Degradado animado de fondo */
         body::before {
             content: '';
             position: fixed;
@@ -49,172 +51,38 @@
             transform: translate(-50%, -50%);
             z-index: 1000;
         }
-        .timer-display {
-            font-size: 6rem;
-            font-weight: 700;
-            color: #f9fafb; /* Color del temporizador en blanco */
-            text-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
-            transition: color 0.3s ease;
-        }
-        .btn {
-            @apply font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105;
-        }
-        .btn-start {
-            @apply bg-emerald-500 text-white hover:bg-emerald-600;
-        }
-        .btn-pause {
-            @apply bg-amber-500 text-white hover:bg-amber-600;
-        }
-        .btn-reset {
-            @apply bg-gray-500 text-white hover:bg-gray-600;
-        }
-        
-        /* Estilos de los campos de entrada */
-        input[type="number"], input[type="text"] {
-            background-color: #1f2937;
-            border-color: #374151;
-            color: #f9fafb;
-        }
-        input[type="number"]:focus, input[type="text"]:focus {
-            border-color: #6366f1;
-            outline: none;
-            box-shadow: 0 0 0 2px #6366f1;
-        }
-        
-        /* Estilos para el historial de sesiones */
-        .session-item {
-            background-color: #1f2937;
-            border-color: #374151;
-            color: #e5e7eb;
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
         }
 
-        @media (max-width: 640px) {
-            .timer-display {
-                font-size: 4rem;
-            }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
         }
     </style>
     <!-- Firebase Libraries -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        
-        // Función para configurar Firebase
-        async function setupFirebase() {
-            try {
-                const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const app = initializeApp(firebaseConfig);
-                window.db = getFirestore(app);
-                window.auth = getAuth(app);
-                window.appId = appId;
-                
-                if (typeof __initial_auth_token !== 'undefined') {
-                    await signInWithCustomToken(window.auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(window.auth);
-                }
-                
-                console.log("Firebase setup complete.");
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-                onAuthStateChanged(window.auth, (user) => {
-                    if (user) {
-                        window.userId = user.uid;
-                        document.getElementById('user-id-display').textContent = window.userId;
-                        console.log("User is signed in with UID:", window.userId);
-                        window.initializeApp();
-                    } else {
-                        console.log("No user is signed in.");
-                        document.getElementById('user-id-display').textContent = 'N/A';
-                    }
-                });
-
-            } catch (e) {
-                console.error("Error setting up Firebase:", e);
-                window.showMessage("Error al inicializar la base de datos. Por favor, recarga la página.", "error");
-            }
-        }
-        
-        // Esperamos a que la ventana se cargue para iniciar Firebase
-        window.addEventListener('load', setupFirebase);
-        
-        window.firebaseExports = {
-            onSnapshot, collection, addDoc, serverTimestamp
+        // *** PEGA TU CONFIGURACIÓN DE FIREBASE AQUÍ ***
+        const firebaseConfigManual = {
+          apiKey: "AIzaSyAF5S2NzX4I9ikh6Lj6cMxL_vufcRQc4ro",
+          authDomain: "temporizador-fabricio.firebaseapp.com",
+          projectId: "temporizador-fabricio",
+          storageBucket: "temporizador-fabricio.firebasestorage.app",
+          messagingSenderId: "901150073790",
+          appId: "1:901150073790:web:6cecd6f890208ff8b24fef",
+          measurementId: "G-RMJWDB2RTE"
         };
-    </script>
-</head>
-<body class="p-4 flex flex-col items-center justify-center min-h-screen relative">
-    <div class="bg-gray-800 p-8 rounded-3xl shadow-2xl w-full max-w-lg mx-auto flex flex-col gap-8 z-10 border border-gray-700">
-        <!-- Encabezado y ID de Usuario -->
-        <div class="flex flex-col items-center text-center">
-            <h1 class="text-4xl font-extrabold text-white">Temporizador Fabricio 🍅</h1>
-            <p class="text-sm text-gray-500 mt-2">
-                ID de Usuario: <span id="user-id-display" class="font-mono text-xs text-gray-400">Cargando...</span>
-            </p>
-        </div>
-
-        <!-- Controles de Configuración -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-6 bg-gray-900 rounded-2xl shadow-inner">
-            <div class="flex flex-col items-center">
-                <label for="workTimeInput" class="text-xs font-semibold text-gray-400 mb-1">Tiempo de Trabajo (min)</label>
-                <input type="number" id="workTimeInput" value="25" min="1" class="text-center text-xl p-2 w-full rounded-lg border-2 border-gray-700 focus:outline-none focus:border-indigo-500 transition-colors">
-            </div>
-            <div class="flex flex-col items-center">
-                <label for="breakTimeInput" class="text-xs font-semibold text-gray-400 mb-1">Tiempo de Descanso (min)</label>
-                <input type="number" id="breakTimeInput" value="5" min="1" class="text-center text-xl p-2 w-full rounded-lg border-2 border-gray-700 focus:outline-none focus:border-indigo-500 transition-colors">
-            </div>
-            <div class="flex flex-col items-center">
-                <label for="numSessionsInput" class="text-xs font-semibold text-gray-400 mb-1">Nº de Sesiones</label>
-                <input type="number" id="numSessionsInput" value="4" min="1" class="text-center text-xl p-2 w-full rounded-lg border-2 border-gray-700 focus:outline-none focus:border-indigo-500 transition-colors">
-            </div>
-        </div>
-
-        <!-- Temporizador y Contadores -->
-        <div class="flex flex-col items-center gap-6 p-6 bg-gray-900 rounded-2xl shadow-inner">
-            <div class="timer-display" id="timer">25:00</div>
-            <div class="flex gap-4">
-                <button id="startBtn" class="btn btn-start">
-                    Iniciar
-                </button>
-                <button id="pauseBtn" class="btn btn-pause hidden">
-                    Pausar
-                </button>
-                <button id="resetBtn" class="btn btn-reset">
-                    Reiniciar
-                </button>
-            </div>
-            <div class="mt-4 text-sm text-gray-400">
-                <p>Sesión Actual: <span id="sessionCounter" class="font-bold text-gray-200">0</span> de <span id="totalSessionsDisplay" class="font-bold text-gray-200">4</span></p>
-            </div>
-            <input type="text" id="taskInput" placeholder="¿En qué tarea trabajarás?" class="w-full p-3 rounded-xl border-2 border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50 placeholder-gray-500">
-        </div>
-
-        <!-- Historial de Sesiones -->
-        <div class="flex flex-col gap-4 p-6 bg-gray-900 rounded-2xl shadow-inner">
-            <h2 class="text-xl font-semibold text-white">Registro de Sesiones</h2>
-            <div id="session-log" class="space-y-2 max-h-60 overflow-y-auto">
-                <!-- Las sesiones se renderizarán aquí -->
-                <p class="text-center text-gray-500 text-sm italic">No hay sesiones registradas.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mensaje de error/información -->
-    <div id="messageBox" class="message-box bg-red-500 text-white p-4 rounded-xl shadow-lg">
-        <p id="messageText"></p>
-    </div>
-    
-    <script type="module">
-        // Importamos las funciones de Firebase
-        const { onSnapshot, collection, addDoc, serverTimestamp } = window.firebaseExports;
         
-        // --- Funciones de Utilidad ---
         window.showMessage = function(text, type = 'info', duration = 3000) {
             const messageBox = document.getElementById('messageBox');
             const messageText = document.getElementById('messageText');
             messageText.textContent = text;
-            messageBox.className = 'message-box p-4 rounded-xl shadow-lg';
+            messageBox.className = 'message-box p-4 rounded-xl shadow-lg fade-in';
             if (type === 'error') {
                 messageBox.classList.add('bg-red-500', 'text-white');
             } else if (type === 'success') {
@@ -228,26 +96,111 @@
             }, duration);
         }
 
-        // --- Lógica Principal de la Aplicación ---
-        window.initializeApp = function() {
-            const timerDisplay = document.getElementById('timer');
-            const startBtn = document.getElementById('startBtn');
-            const pauseBtn = document.getElementById('pauseBtn');
-            const resetBtn = document.getElementById('resetBtn');
-            const taskInput = document.getElementById('taskInput');
-            const sessionLogElement = document.getElementById('session-log');
-            const workTimeInput = document.getElementById('workTimeInput');
-            const breakTimeInput = document.getElementById('breakTimeInput');
-            const numSessionsInput = document.getElementById('numSessionsInput');
-            const sessionCounter = document.getElementById('sessionCounter');
-            const totalSessionsDisplay = document.getElementById('totalSessionsDisplay');
+        async function setupFirebase() {
+            try {
+                let firebaseConfig = firebaseConfigManual;
 
-            let remainingTime;
-            let timer;
-            let isWorking = true;
-            let currentSession = 0;
-            let workTime, breakTime, numSessions;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                }
 
+                if (!firebaseConfig) {
+                    console.error("Firebase config is missing. Please provide it in the code.");
+                    showMessage("Error: No se encontró la configuración de Firebase.", "error");
+                    return;
+                }
+
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const app = initializeApp(firebaseConfig);
+                window.db = getFirestore(app);
+                window.auth = getAuth(app);
+                window.appId = appId;
+                
+                if (typeof __initial_auth_token !== 'undefined') {
+                    await signInWithCustomToken(window.auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(window.auth);
+                }
+                
+                onAuthStateChanged(window.auth, (user) => {
+                    if (user) {
+                        window.userId = user.uid;
+                        document.getElementById('user-id-display').textContent = window.userId;
+                        window.initializePomodoro();
+                    } else {
+                        console.log("No user is signed in.");
+                        document.getElementById('user-id-display').textContent = 'N/A';
+                    }
+                });
+            } catch (e) {
+                console.error("Error setting up Firebase:", e);
+                window.showMessage("Error al inicializar la base de datos.", "error");
+            }
+        }
+
+        window.addEventListener('load', setupFirebase);
+        
+        window.firebaseExports = {
+            doc, setDoc, getDoc
+        };
+    </script>
+</head>
+<body class="p-4 flex flex-col items-center justify-center min-h-screen relative">
+    <div class="flex flex-col items-center text-center p-6 bg-gray-800 rounded-3xl shadow-2xl w-full max-w-lg mx-auto z-10 border border-gray-700">
+        <h1 class="text-4xl font-extrabold text-white mb-2">Temporizador Pomodoro</h1>
+        <p class="text-sm text-gray-500 mb-4">
+            ID de Usuario: <span id="user-id-display" class="font-mono text-xs text-gray-400">Cargando...</span>
+        </p>
+
+        <div id="status-display" class="mb-4 text-xl font-semibold text-indigo-400">¡Empecemos!</div>
+        
+        <div id="timer-display" class="text-7xl font-bold mb-8 text-white">25:00</div>
+        
+        <div id="session-counter" class="text-xl text-gray-400 mb-4">
+            Sesión: <span id="current-session">1</span>/<span id="total-sessions">4</span>
+        </div>
+
+        <div id="controls" class="flex gap-4 mb-8">
+            <button id="start-btn" class="bg-emerald-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-emerald-600">
+                Iniciar
+            </button>
+            <button id="pause-btn" class="bg-orange-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-orange-600 hidden">
+                Pausar
+            </button>
+            <button id="reset-btn" class="bg-gray-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-gray-600">
+                Reiniciar
+            </button>
+        </div>
+
+        <div class="w-full flex flex-col items-center gap-4 bg-gray-900 p-6 rounded-2xl border border-gray-700">
+            <h2 class="text-xl font-bold text-white">Configuración</h2>
+            <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="flex flex-col items-start w-full">
+                    <label for="workTimeInput" class="text-sm font-medium text-gray-400 mb-1">Trabajo (min)</label>
+                    <input type="number" id="workTimeInput" value="25" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
+                </div>
+                <div class="flex flex-col items-start w-full">
+                    <label for="breakTimeInput" class="text-sm font-medium text-gray-400 mb-1">Descanso (min)</label>
+                    <input type="number" id="breakTimeInput" value="5" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
+                </div>
+                <div class="flex flex-col items-start w-full">
+                    <label for="sessionCountInput" class="text-sm font-medium text-gray-400 mb-1">Sesiones</label>
+                    <input type="number" id="sessionCountInput" value="4" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
+                </div>
+            </div>
+            <button id="saveSettingsBtn" class="bg-indigo-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-indigo-700">
+                Guardar Configuración
+            </button>
+        </div>
+        <div id="messageBox" class="message-box bg-red-500 text-white p-4 rounded-xl shadow-lg">
+            <p id="messageText"></p>
+        </div>
+    </div>
+    
+    <script type="module">
+        const { doc, setDoc, getDoc } = window.firebaseExports;
+        
+        window.initializePomodoro = function() {
             const db = window.db;
             const userId = window.userId;
             const appId = window.appId;
@@ -257,157 +210,167 @@
                 return;
             }
 
-            // Referencia a la colección de sesiones del usuario
-            const userSessionsRef = collection(db, `artifacts/${appId}/users/${userId}/pomodoroSessions`);
+            const userDocRef = doc(db, `artifacts/${appId}/users/${userId}/pomodoro/state`);
             
-            // Escuchamos cambios en la base de datos en tiempo real
-            onSnapshot(userSessionsRef, (snapshot) => {
-                sessionLogElement.innerHTML = ''; // Limpiamos el registro
-                if (snapshot.empty) {
-                    sessionLogElement.innerHTML = '<p class="text-center text-gray-500 text-sm italic">No hay sesiones registradas.</p>';
-                } else {
-                    snapshot.forEach((doc) => {
-                        const session = doc.data();
-                        const sessionItem = document.createElement('div');
-                        sessionItem.classList.add('session-item', 'p-3', 'rounded-lg', 'shadow-sm', 'border');
-                        const date = session.createdAt ? new Date(session.createdAt.seconds * 1000).toLocaleString() : 'Fecha no disponible';
-                        sessionItem.innerHTML = `<p class="font-semibold text-gray-200">${session.task}</p><p class="text-sm text-gray-400">Completado el: ${date}</p>`;
-                        sessionLogElement.prepend(sessionItem);
-                    });
-                }
-            }, (error) => {
-                console.error("Error al escuchar las sesiones:", error);
-                showMessage("Error al cargar las sesiones. Por favor, recarga la página.", "error");
-            });
+            let timer;
+            let timeRemaining;
+            let isRunning = false;
+            let isBreak = false;
+            let currentSession = 1;
+            let settings = {
+                workTime: 25,
+                breakTime: 5,
+                sessionCount: 4
+            };
 
-            function updateTimerDisplay() {
-                const minutes = Math.floor(remainingTime / 60);
-                const seconds = remainingTime % 60;
-                timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            // Sound
+            const synth = new Tone.Synth().toDestination();
+            function playTone() {
+                synth.triggerAttackRelease('C4', '8n');
             }
 
-            async function logSession() {
-                const taskName = taskInput.value.trim() || "Sin Tarea";
+            const timerDisplay = document.getElementById('timer-display');
+            const statusDisplay = document.getElementById('status-display');
+            const startBtn = document.getElementById('start-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const workTimeInput = document.getElementById('workTimeInput');
+            const breakTimeInput = document.getElementById('breakTimeInput');
+            const sessionCountInput = document.getElementById('sessionCountInput');
+            const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+            const sessionCounter = document.getElementById('session-counter');
+            const currentSessionDisplay = document.getElementById('current-session');
+            const totalSessionsDisplay = document.getElementById('total-sessions');
+
+            // Cargar estado y configuración desde Firebase
+            async function loadState() {
                 try {
-                    await addDoc(userSessionsRef, {
-                        task: taskName,
-                        duration: isWorking ? workTime : breakTime,
-                        type: isWorking ? 'work' : 'break',
-                        createdAt: serverTimestamp()
-                    });
-                    showMessage("Sesión registrada con éxito.", "success");
-                } catch (e) {
-                    console.error("Error logging session: ", e);
-                    showMessage("Hubo un error al registrar la sesión.", "error");
+                    const docSnap = await getDoc(userDocRef);
+                    if (docSnap.exists()) {
+                        const state = docSnap.data();
+                        settings = state.settings || settings;
+                        timeRemaining = state.timeRemaining;
+                        isBreak = state.isBreak;
+                        isRunning = state.isRunning;
+                        currentSession = state.currentSession || 1;
+                        
+                        workTimeInput.value = settings.workTime;
+                        breakTimeInput.value = settings.breakTime;
+                        sessionCountInput.value = settings.sessionCount;
+
+                        updateDisplay();
+                        if (isRunning) {
+                            startTimer();
+                        }
+                    } else {
+                        // Estado inicial si no existe
+                        resetTimer();
+                    }
+                } catch (error) {
+                    console.error("Error al cargar el estado desde Firebase:", error);
+                    showMessage("Error al cargar el estado. Reiniciando...", "error");
+                    resetTimer();
                 }
             }
 
+            // Guardar estado en Firebase
+            async function saveState() {
+                try {
+                    const state = { timeRemaining, isBreak, isRunning, currentSession, settings };
+                    await setDoc(userDocRef, state);
+                } catch (error) {
+                    console.error("Error al guardar el estado en Firebase:", error);
+                    showMessage("Error al guardar el estado. No te preocupes, el temporizador seguirá funcionando.", "error");
+                }
+            }
+            
+            // Actualizar la visualización
+            function updateDisplay() {
+                const minutes = Math.floor(timeRemaining / 60);
+                const seconds = timeRemaining % 60;
+                timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                statusDisplay.textContent = isBreak ? '¡Descanso! ☕' : '¡A trabajar! 🚀';
+                currentSessionDisplay.textContent = currentSession;
+                totalSessionsDisplay.textContent = settings.sessionCount;
+            }
+
+            // Iniciar el temporizador
             function startTimer() {
-                if (timer) return; // Evitar múltiples temporizadores
-                
-                workTime = parseInt(workTimeInput.value) * 60;
-                breakTime = parseInt(breakTimeInput.value) * 60;
-                numSessions = parseInt(numSessionsInput.value);
-
-                if (workTime <= 0 || breakTime <= 0 || numSessions <= 0) {
-                    showMessage("Los tiempos y el número de sesiones deben ser mayores a 0.", "error");
-                    return;
-                }
-                
-                if (currentSession >= numSessions) {
-                    showMessage("¡Has completado todas las sesiones planificadas!", "success");
-                    return;
-                }
-
-                if (remainingTime === undefined) {
-                    remainingTime = workTime;
-                    updateTimerDisplay();
-                }
-
+                if (isRunning) return;
+                isRunning = true;
                 startBtn.classList.add('hidden');
                 pauseBtn.classList.remove('hidden');
+                
                 timer = setInterval(() => {
-                    if (remainingTime > 0) {
-                        remainingTime--;
-                        updateTimerDisplay();
-                    } else {
+                    timeRemaining--;
+                    updateDisplay();
+                    saveState();
+                    if (timeRemaining <= 0) {
                         clearInterval(timer);
-                        timer = null;
-                        
-                        if (isWorking) {
+                        playTone();
+                        if (isBreak) {
                             currentSession++;
-                            sessionCounter.textContent = currentSession;
-                            logSession(); // Registramos la sesión de trabajo
-                            
-                            if (currentSession >= numSessions) {
-                                showMessage("¡Felicidades! Has completado todos los ciclos de trabajo.", "success", 10000);
-                                resetTimer(); // Reiniciamos al terminar todos los ciclos
-                                return;
-                            }
-                            showMessage("¡Pomodoro completado! Tómate un descanso.", "info");
-                            isWorking = false;
-                            remainingTime = breakTime;
-                        } else {
-                            showMessage("¡Descanso completado! Vuelve al trabajo.", "info");
-                            isWorking = true;
-                            remainingTime = workTime;
                         }
-                        
-                        updateTimerDisplay();
+                        if (currentSession > settings.sessionCount) {
+                            showMessage("¡Todas las sesiones terminaron! ¡Excelente trabajo!", "success");
+                            resetTimer();
+                            return;
+                        }
+
+                        isBreak = !isBreak;
+                        timeRemaining = isBreak ? settings.breakTime * 60 : settings.workTime * 60;
+                        isRunning = false;
+                        updateDisplay();
+                        saveState();
                         startBtn.classList.remove('hidden');
                         pauseBtn.classList.add('hidden');
-
-                        if (currentSession < numSessions) {
-                            startBtn.textContent = 'Continuar';
-                        }
                     }
                 }, 1000);
             }
 
+            // Pausar el temporizador
             function pauseTimer() {
                 clearInterval(timer);
-                timer = null;
+                isRunning = false;
                 startBtn.classList.remove('hidden');
                 pauseBtn.classList.add('hidden');
-                startBtn.textContent = 'Continuar';
+                saveState();
             }
 
+            // Reiniciar el temporizador
             function resetTimer() {
                 clearInterval(timer);
-                timer = null;
-                isWorking = true;
-                currentSession = 0;
-                remainingTime = parseInt(workTimeInput.value) * 60;
-                sessionCounter.textContent = currentSession;
-                totalSessionsDisplay.textContent = numSessionsInput.value;
-                updateTimerDisplay();
+                isRunning = false;
+                isBreak = false;
+                currentSession = 1;
+                timeRemaining = settings.workTime * 60;
+                updateDisplay();
+                saveState();
                 startBtn.classList.remove('hidden');
                 pauseBtn.classList.add('hidden');
-                startBtn.textContent = 'Iniciar';
             }
 
-            // Event listeners para los botones
+            // Guardar configuración
+            function saveSettings() {
+                settings.workTime = parseInt(workTimeInput.value, 10);
+                settings.breakTime = parseInt(breakTimeInput.value, 10);
+                settings.sessionCount = parseInt(sessionCountInput.value, 10);
+                if (settings.workTime < 1 || settings.breakTime < 1 || settings.sessionCount < 1) {
+                    showMessage("Los valores deben ser al menos 1.", "error");
+                    return;
+                }
+                resetTimer(); // Reiniciar el temporizador con la nueva configuración
+                saveState();
+                showMessage("Configuración guardada.", "success");
+            }
+            
+            // Event listeners
             startBtn.addEventListener('click', startTimer);
             pauseBtn.addEventListener('click', pauseTimer);
             resetBtn.addEventListener('click', resetTimer);
-
-            // Event listeners para los inputs de tiempo y sesiones
-            workTimeInput.addEventListener('input', () => {
-                if (!timer) { // Solo actualizar la pantalla si el temporizador no está corriendo
-                    remainingTime = parseInt(workTimeInput.value) * 60;
-                    updateTimerDisplay();
-                }
-            });
-
-            numSessionsInput.addEventListener('input', () => {
-                totalSessionsDisplay.textContent = numSessionsInput.value;
-                if(currentSession >= numSessionsInput.value) {
-                    resetTimer();
-                }
-            });
-
-            // Inicializamos la pantalla del temporizador al cargar
-            resetTimer();
+            saveSettingsBtn.addEventListener('click', saveSettings);
+            
+            loadState();
         };
     </script>
 </body>
