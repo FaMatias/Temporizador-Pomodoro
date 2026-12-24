@@ -1,377 +1,172 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Temporizador Pomodoro Elegante</title>
-    <h5>Fabricio Matías Toso</h5>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tone.js for sound -->
-    <script src="https://unpkg.com/tone@14.7.58/build/Tone.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #111827;
-            color: #d1d5db;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem;
-            position: relative;
-            flex-direction: column;
-        }
-
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, #4c1d95, #6d28d9, #4c1d95, #111827);
-            background-size: 400% 400%;
-            animation: gradient-animation 15s ease infinite;
-            opacity: 0.3;
-            z-index: -1;
-        }
-        @keyframes gradient-animation {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        .message-box {
-            display: none;
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 1000;
-        }
-
-        .fade-in {
-            animation: fadeIn 0.5s ease-in-out;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-    </style>
-    <!-- Firebase Libraries -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // *** PEGA TU CONFIGURACIÓN DE FIREBASE AQUÍ ***
-        const firebaseConfigManual = {
-          apiKey: "AIzaSyAF5S2NzX4I9ikh6Lj6cMxL_vufcRQc4ro",
-          authDomain: "temporizador-fabricio.firebaseapp.com",
-          projectId: "temporizador-fabricio",
-          storageBucket: "temporizador-fabricio.firebasestorage.app",
-          messagingSenderId: "901150073790",
-          appId: "1:901150073790:web:6cecd6f890208ff8b24fef",
-          measurementId: "G-RMJWDB2RTE"
-        };
-        
-        window.showMessage = function(text, type = 'info', duration = 3000) {
-            const messageBox = document.getElementById('messageBox');
-            const messageText = document.getElementById('messageText');
-            messageText.textContent = text;
-            messageBox.className = 'message-box p-4 rounded-xl shadow-lg fade-in';
-            if (type === 'error') {
-                messageBox.classList.add('bg-red-500', 'text-white');
-            } else if (type === 'success') {
-                messageBox.classList.add('bg-emerald-500', 'text-white');
-            } else {
-                messageBox.classList.add('bg-indigo-500', 'text-white');
-            }
-            messageBox.style.display = 'block';
-            setTimeout(() => {
-                messageBox.style.display = 'none';
-            }, duration);
-        }
-
-        async function setupFirebase() {
-            try {
-                let firebaseConfig = firebaseConfigManual;
-
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    firebaseConfig = JSON.parse(__firebase_config);
-                }
-
-                if (!firebaseConfig) {
-                    console.error("Firebase config is missing. Please provide it in the code.");
-                    showMessage("Error: No se encontró la configuración de Firebase.", "error");
-                    return;
-                }
-
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const app = initializeApp(firebaseConfig);
-                window.db = getFirestore(app);
-                window.auth = getAuth(app);
-                window.appId = appId;
-                
-                if (typeof __initial_auth_token !== 'undefined') {
-                    await signInWithCustomToken(window.auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(window.auth);
-                }
-                
-                onAuthStateChanged(window.auth, (user) => {
-                    if (user) {
-                        window.userId = user.uid;
-                        document.getElementById('user-id-display').textContent = window.userId;
-                        window.initializePomodoro();
-                    } else {
-                        console.log("No user is signed in.");
-                        document.getElementById('user-id-display').textContent = 'N/A';
-                    }
-                });
-            } catch (e) {
-                console.error("Error setting up Firebase:", e);
-                window.showMessage("Error al inicializar la base de datos.", "error");
-            }
-        }
-
-        window.addEventListener('load', setupFirebase);
-        
-        window.firebaseExports = {
-            doc, setDoc, getDoc
-        };
-    </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temporizador Pomodoro — Fabricio Toso</title>
+<meta name="description" content="Temporizador Pomodoro configurable: trabajo, descanso corto y largo. Sin registro, configuración guardada en tu navegador.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0B0F19;color:#E6EDF3;line-height:1.5;min-height:100vh}
+a{color:#38BDF8}main{max-width:640px;margin:auto;padding:32px 20px 40px;text-align:center}
+h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem)}h1 span{color:#38BDF8}
+.sub{color:#94A3B8}.fase{display:inline-block;margin-top:18px;padding:6px 16px;border-radius:999px;border:1px solid #1E293B;background:#0F172A;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.fase.trabajo{color:#38BDF8;border-color:#075985}.fase.descanso{color:#34D399;border-color:#14532D}
+.reloj{font-size:clamp(4.5rem,18vw,7.5rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0}
+.barra{height:10px;background:#1E293B;border-radius:999px;overflow:hidden;margin:8px 0 22px}
+.barra>div{height:100%;background:linear-gradient(90deg,#0EA5E9,#34D399);width:0%;transition:width .4s linear}
+.controles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{cursor:pointer;border:1px solid #1E293B;background:#111827;color:#E6EDF3;border-radius:12px;padding:12px 20px;font:inherit;font-size:1rem}
+button:hover{border-color:#38BDF8}button.primary{background:#0EA5E9;border-color:#0EA5E9;color:#fff;font-weight:700;min-width:150px}
+.ciclos{color:#94A3B8;margin:18px 0 0}.ciclos strong{color:#E6EDF3}
+.aviso{margin:18px auto 0;max-width:480px;background:#052E16;border:1px solid #14532D;color:#A7F3D0;border-radius:12px;padding:12px 16px;display:none}
+.aviso.visible{display:block}
+.config{margin-top:30px;text-align:left;background:#0F172A;border:1px solid #1E293B;border-radius:16px;padding:20px}
+.config h2{margin:0 0 6px;font-size:1.1rem}.config p{color:#94A3B8;margin:0 0 14px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;color:#CBD5E1;font-size:.9rem;margin-bottom:4px}
+input[type=number]{width:100%;background:#111827;border:1px solid #1E293B;color:#E6EDF3;border-radius:10px;padding:10px;font:inherit}
+.check{display:flex;gap:10px;align-items:center;margin-top:16px;color:#CBD5E1}
+.check input{width:20px;height:20px;accent-color:#0EA5E9}
+footer{color:#64748B;font-size:.9rem;margin-top:28px}
+:focus-visible{outline:2px solid #38BDF8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.barra>div{transition:none}}
+</style>
 </head>
-<body class="p-4 flex flex-col items-center justify-center min-h-screen relative">
-    <div class="flex flex-col items-center text-center p-6 bg-gray-800 rounded-3xl shadow-2xl w-full max-w-lg mx-auto z-10 border border-gray-700">
-        <h1 class="text-4xl font-extrabold text-white mb-2">Temporizador Pomodoro</h1>
-        <p class="text-sm text-gray-500 mb-4">
-            ID de Usuario: <span id="user-id-display" class="font-mono text-xs text-gray-400">Cargando...</span>
-        </p>
+<body>
+<main>
+  <h1>Temporizador <span>Pomodoro</span></h1>
+  <p class="sub">Trabajá en bloques de concentración con descansos. Sin registro: tu configuración queda en tu navegador.</p>
 
-        <div id="status-display" class="mb-4 text-xl font-semibold text-indigo-400">¡Empecemos!</div>
-        
-        <div id="timer-display" class="text-7xl font-bold mb-8 text-white">25:00</div>
-        
-        <div id="session-counter" class="text-xl text-gray-400 mb-4">
-            Sesión: <span id="current-session">1</span>/<span id="total-sessions">4</span>
-        </div>
+  <div class="fase trabajo" id="fase">Trabajo</div>
+  <div class="reloj" id="reloj" role="timer" aria-live="off">25:00</div>
+  <div class="barra" aria-hidden="true"><div id="progreso"></div></div>
 
-        <div id="controls" class="flex gap-4 mb-8">
-            <button id="start-btn" class="bg-emerald-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-emerald-600">
-                Iniciar
-            </button>
-            <button id="pause-btn" class="bg-orange-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-orange-600 hidden">
-                Pausar
-            </button>
-            <button id="reset-btn" class="bg-gray-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-gray-600">
-                Reiniciar
-            </button>
-        </div>
+  <div class="controles">
+    <button class="primary" id="btnIniciar">▶ Iniciar</button>
+    <button id="btnSaltar">Saltar ⏭</button>
+    <button id="btnReiniciar">Reiniciar</button>
+  </div>
+  <p class="ciclos">Pomodoros completados en esta sesión: <strong id="ciclos">0</strong> · Total histórico: <strong id="total">0</strong></p>
+  <div class="aviso" id="aviso" role="status"></div>
 
-        <div class="w-full flex flex-col items-center gap-4 bg-gray-900 p-6 rounded-2xl border border-gray-700">
-            <h2 class="text-xl font-bold text-white">Configuración</h2>
-            <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="flex flex-col items-start w-full">
-                    <label for="workTimeInput" class="text-sm font-medium text-gray-400 mb-1">Trabajo (min)</label>
-                    <input type="number" id="workTimeInput" value="25" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
-                </div>
-                <div class="flex flex-col items-start w-full">
-                    <label for="breakTimeInput" class="text-sm font-medium text-gray-400 mb-1">Descanso (min)</label>
-                    <input type="number" id="breakTimeInput" value="5" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
-                </div>
-                <div class="flex flex-col items-start w-full">
-                    <label for="sessionCountInput" class="text-sm font-medium text-gray-400 mb-1">Sesiones</label>
-                    <input type="number" id="sessionCountInput" value="4" min="1" class="w-full p-3 rounded-xl border-2 border-gray-700 bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm text-gray-50">
-                </div>
-            </div>
-            <button id="saveSettingsBtn" class="bg-indigo-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-indigo-700">
-                Guardar Configuración
-            </button>
-        </div>
-        <div id="messageBox" class="message-box bg-red-500 text-white p-4 rounded-xl shadow-lg">
-            <p id="messageText"></p>
-        </div>
+  <section class="config" aria-labelledby="cfgTitulo">
+    <h2 id="cfgTitulo">Configuración (minutos)</h2>
+    <p>Los cambios se guardan automáticamente y se aplican al reiniciar o al pasar de fase.</p>
+    <div class="grid">
+      <div><label for="cfgTrabajo">Trabajo</label><input type="number" id="cfgTrabajo" min="1" max="180" step="1"></div>
+      <div><label for="cfgCorto">Descanso corto</label><input type="number" id="cfgCorto" min="1" max="60" step="1"></div>
+      <div><label for="cfgLargo">Descanso largo</label><input type="number" id="cfgLargo" min="1" max="120" step="1"></div>
+      <div><label for="cfgCada">Descanso largo cada…</label><input type="number" id="cfgCada" min="2" max="12" step="1"></div>
     </div>
-    
-    <script type="module">
-        const { doc, setDoc, getDoc } = window.firebaseExports;
-        
-        window.initializePomodoro = function() {
-            const db = window.db;
-            const userId = window.userId;
-            const appId = window.appId;
+    <label class="check"><input type="checkbox" id="cfgSonido"> Sonido al terminar cada fase</label>
+    <label class="check"><input type="checkbox" id="cfgAuto"> Iniciar la siguiente fase automáticamente</label>
+  </section>
+  <footer><a href="https://famatias.github.io/">Volver al portfolio</a></footer>
+</main>
 
-            if (!db || !userId) {
-                console.error("Database or User ID not available.");
-                return;
-            }
+<script>
+"use strict";
+var CLAVE="pomodoro-famatias-v1";
+var config={trabajo:25,corto:5,largo:15,cada:4,sonido:true,auto:false,total:0};
+try{ var crudo=localStorage.getItem(CLAVE); if(crudo){ var g=JSON.parse(crudo); for(var k in config) if(g&&typeof g[k]!=="undefined") config[k]=g[k]; } }catch(e){}
+function guardar(){ try{ localStorage.setItem(CLAVE,JSON.stringify(config)); }catch(e){} }
 
-            const userDocRef = doc(db, `artifacts/${appId}/users/${userId}/pomodoro/state`);
-            
-            let timer;
-            let timeRemaining;
-            let isRunning = false;
-            let isBreak = false;
-            let currentSession = 1;
-            let settings = {
-                workTime: 25,
-                breakTime: 5,
-                sessionCount: 4
-            };
+var NOMBRES={trabajo:"Trabajo",corto:"Descanso corto",largo:"Descanso largo"};
+var fase="trabajo", restante=config.trabajo*60, duracionFase=restante, corriendo=false, intervalo=null, finEn=0, ciclosSesion=0;
 
-            // Sound
-            const synth = new Tone.Synth().toDestination();
-            function playTone() {
-                synth.triggerAttackRelease('C4', '8n');
-            }
+var elFase=document.getElementById("fase"), elReloj=document.getElementById("reloj"),
+    elProg=document.getElementById("progreso"), btn=document.getElementById("btnIniciar"),
+    elAviso=document.getElementById("aviso");
 
-            const timerDisplay = document.getElementById('timer-display');
-            const statusDisplay = document.getElementById('status-display');
-            const startBtn = document.getElementById('start-btn');
-            const pauseBtn = document.getElementById('pause-btn');
-            const resetBtn = document.getElementById('reset-btn');
-            const workTimeInput = document.getElementById('workTimeInput');
-            const breakTimeInput = document.getElementById('breakTimeInput');
-            const sessionCountInput = document.getElementById('sessionCountInput');
-            const saveSettingsBtn = document.getElementById('saveSettingsBtn');
-            const sessionCounter = document.getElementById('session-counter');
-            const currentSessionDisplay = document.getElementById('current-session');
-            const totalSessionsDisplay = document.getElementById('total-sessions');
+function fmt(s){ s=Math.max(0,Math.ceil(s)); var m=Math.floor(s/60), r=s%60; return (m<10?"0":"")+m+":"+(r<10?"0":"")+r; }
+function pintar(){
+  elReloj.textContent=fmt(restante);
+  elFase.textContent=NOMBRES[fase];
+  elFase.className="fase "+(fase==="trabajo"?"trabajo":"descanso");
+  elProg.style.width=(duracionFase>0?((duracionFase-restante)/duracionFase*100):0)+"%";
+  document.title=fmt(restante)+" · "+NOMBRES[fase]+" — Pomodoro";
+  document.getElementById("ciclos").textContent=ciclosSesion;
+  document.getElementById("total").textContent=config.total;
+  btn.textContent=corriendo?"⏸ Pausar":(restante<duracionFase?"▶ Continuar":"▶ Iniciar");
+}
+function aviso(txt){ elAviso.textContent=txt; elAviso.classList.add("visible"); }
+function ocultarAviso(){ elAviso.classList.remove("visible"); }
 
-            // Cargar estado y configuración desde Firebase
-            async function loadState() {
-                try {
-                    const docSnap = await getDoc(userDocRef);
-                    if (docSnap.exists()) {
-                        const state = docSnap.data();
-                        settings = state.settings || settings;
-                        timeRemaining = state.timeRemaining;
-                        isBreak = state.isBreak;
-                        isRunning = state.isRunning;
-                        currentSession = state.currentSession || 1;
-                        
-                        workTimeInput.value = settings.workTime;
-                        breakTimeInput.value = settings.breakTime;
-                        sessionCountInput.value = settings.sessionCount;
+var audioCtx=null;
+function sonar(){
+  if(!config.sonido) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    [0,0.35,0.7].forEach(function(desfase){
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type="sine"; o.frequency.value=880;
+      var t=audioCtx.currentTime+desfase;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.25,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+0.32);
+    });
+  }catch(e){}
+}
+function siguienteFase(completada){
+  if(fase==="trabajo"){
+    if(completada){ ciclosSesion++; config.total++; guardar(); }
+    fase=(ciclosSesion>0 && ciclosSesion%config.cada===0 && completada)?"largo":"corto";
+    if(!completada && ciclosSesion>0 && ciclosSesion%config.cada===0) fase="corto";
+  } else { fase="trabajo"; }
+  restante=config[fase]*60; duracionFase=restante;
+}
+function terminar(){
+  detener(); restante=0; pintar(); sonar();
+  var eraTrabajo=fase==="trabajo";
+  siguienteFase(true); pintar();
+  aviso(eraTrabajo?"¡Pomodoro completado! Ahora toca "+NOMBRES[fase].toLowerCase()+".":"Descanso terminado. A concentrarse de nuevo.");
+  if(config.auto) iniciar();
+}
+function tick(){
+  restante=(finEn-Date.now())/1000;
+  if(restante<=0){ terminar(); return; }
+  pintar();
+}
+function iniciar(){
+  if(corriendo) return;
+  ocultarAviso(); corriendo=true; finEn=Date.now()+restante*1000;
+  intervalo=setInterval(tick,250); pintar();
+}
+function detener(){ corriendo=false; if(intervalo) clearInterval(intervalo); intervalo=null; }
+function pausar(){ if(corriendo) restante=Math.max(0,(finEn-Date.now())/1000); detener(); pintar(); }
 
-                        updateDisplay();
-                        if (isRunning) {
-                            startTimer();
-                        }
-                    } else {
-                        // Estado inicial si no existe
-                        resetTimer();
-                    }
-                } catch (error) {
-                    console.error("Error al cargar el estado desde Firebase:", error);
-                    showMessage("Error al cargar el estado. Reiniciando...", "error");
-                    resetTimer();
-                }
-            }
+btn.addEventListener("click",function(){ corriendo?pausar():iniciar(); });
+document.getElementById("btnSaltar").addEventListener("click",function(){
+  var estaba=corriendo; detener(); siguienteFase(false); ocultarAviso(); pintar();
+  if(estaba) iniciar();
+});
+document.getElementById("btnReiniciar").addEventListener("click",function(){
+  detener(); fase="trabajo"; restante=config.trabajo*60; duracionFase=restante; ocultarAviso(); pintar();
+});
 
-            // Guardar estado en Firebase
-            async function saveState() {
-                try {
-                    const state = { timeRemaining, isBreak, isRunning, currentSession, settings };
-                    await setDoc(userDocRef, state);
-                } catch (error) {
-                    console.error("Error al guardar el estado en Firebase:", error);
-                    showMessage("Error al guardar el estado. No te preocupes, el temporizador seguirá funcionando.", "error");
-                }
-            }
-            
-            // Actualizar la visualización
-            function updateDisplay() {
-                const minutes = Math.floor(timeRemaining / 60);
-                const seconds = timeRemaining % 60;
-                timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-                statusDisplay.textContent = isBreak ? '¡Descanso! ☕' : '¡A trabajar! 🚀';
-                currentSessionDisplay.textContent = currentSession;
-                totalSessionsDisplay.textContent = settings.sessionCount;
-            }
-
-            // Iniciar el temporizador
-            function startTimer() {
-                if (isRunning) return;
-                isRunning = true;
-                startBtn.classList.add('hidden');
-                pauseBtn.classList.remove('hidden');
-                
-                timer = setInterval(() => {
-                    timeRemaining--;
-                    updateDisplay();
-                    saveState();
-                    if (timeRemaining <= 0) {
-                        clearInterval(timer);
-                        playTone();
-                        if (isBreak) {
-                            currentSession++;
-                        }
-                        if (currentSession > settings.sessionCount) {
-                            showMessage("¡Todas las sesiones terminaron! ¡Excelente trabajo!", "success");
-                            resetTimer();
-                            return;
-                        }
-
-                        isBreak = !isBreak;
-                        timeRemaining = isBreak ? settings.breakTime * 60 : settings.workTime * 60;
-                        isRunning = false;
-                        updateDisplay();
-                        saveState();
-                        startBtn.classList.remove('hidden');
-                        pauseBtn.classList.add('hidden');
-                    }
-                }, 1000);
-            }
-
-            // Pausar el temporizador
-            function pauseTimer() {
-                clearInterval(timer);
-                isRunning = false;
-                startBtn.classList.remove('hidden');
-                pauseBtn.classList.add('hidden');
-                saveState();
-            }
-
-            // Reiniciar el temporizador
-            function resetTimer() {
-                clearInterval(timer);
-                isRunning = false;
-                isBreak = false;
-                currentSession = 1;
-                timeRemaining = settings.workTime * 60;
-                updateDisplay();
-                saveState();
-                startBtn.classList.remove('hidden');
-                pauseBtn.classList.add('hidden');
-            }
-
-            // Guardar configuración
-            function saveSettings() {
-                settings.workTime = parseInt(workTimeInput.value, 10);
-                settings.breakTime = parseInt(breakTimeInput.value, 10);
-                settings.sessionCount = parseInt(sessionCountInput.value, 10);
-                if (settings.workTime < 1 || settings.breakTime < 1 || settings.sessionCount < 1) {
-                    showMessage("Los valores deben ser al menos 1.", "error");
-                    return;
-                }
-                resetTimer(); // Reiniciar el temporizador con la nueva configuración
-                saveState();
-                showMessage("Configuración guardada.", "success");
-            }
-            
-            // Event listeners
-            startBtn.addEventListener('click', startTimer);
-            pauseBtn.addEventListener('click', pauseTimer);
-            resetBtn.addEventListener('click', resetTimer);
-            saveSettingsBtn.addEventListener('click', saveSettings);
-            
-            loadState();
-        };
-    </script>
+function vincular(id,clave,min,max){
+  var el=document.getElementById(id); el.value=config[clave];
+  el.addEventListener("change",function(){
+    var v=parseInt(el.value,10); if(isNaN(v)) v=config[clave];
+    v=Math.min(max,Math.max(min,v)); el.value=v; config[clave]=v; guardar();
+    if(!corriendo && restante>=duracionFase){ restante=config[fase]*60; duracionFase=restante; pintar(); }
+  });
+}
+vincular("cfgTrabajo","trabajo",1,180);
+vincular("cfgCorto","corto",1,60);
+vincular("cfgLargo","largo",1,120);
+vincular("cfgCada","cada",2,12);
+var chkSonido=document.getElementById("cfgSonido"); chkSonido.checked=!!config.sonido;
+chkSonido.addEventListener("change",function(){ config.sonido=chkSonido.checked; guardar(); if(config.sonido) sonar(); });
+var chkAuto=document.getElementById("cfgAuto"); chkAuto.checked=!!config.auto;
+chkAuto.addEventListener("change",function(){ config.auto=chkAuto.checked; guardar(); });
+document.addEventListener("keydown",function(e){
+  if(e.code==="Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); corriendo?pausar():iniciar(); }
+});
+pintar();
+</script>
 </body>
 </html>
